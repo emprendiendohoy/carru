@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carrusel Infinito</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: transparent;
+            overflow-x: hidden;
+        }
+
+        /* CONTENEDOR DEL CARRUSEL */
+        #carull {
+            overflow: hidden;
+            width: 100%;
+            cursor: grab;
+            position: relative;
+            user-select: none;
+        }
+
+        #carull:active {
+            cursor: grabbing;
+        }
+
+        /* PISTA DEL CARRUSEL */
+        .carousel-track {
+            display: flex;
+            will-change: transform;
+        }
+
+        /* CADA IMAGEN DEL CARRUSEL */
+        .carousel-item {
+            width: 300px;
+            min-width: 300px;
+            height: 400px;
+            flex-shrink: 0;
+            position: relative;
+            margin-left: 7px;
+        }
+
+        .carousel-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            user-select: none;
+            -webkit-user-drag: none;
+            pointer-events: none;
+            border-radius: 0;
+        }
+
+        /* Responsive - Tablet */
+        @media (max-width: 768px) {
+            .carousel-item {
+                width: 250px;
+                min-width: 250px;
+                height: 300px;
+                margin-left: 7px;
+            }
+        }
+
+        /* Responsive - Móvil */
+        @media (max-width: 480px) {
+            .carousel-item {
+                width: 200px;
+                min-width: 200px;
+                height: 250px;
+                margin-left: 7px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="carull">
+        <div class="carousel-track">
+            
+            <!-- 5 IMÁGENES ORIGINALES -->
+            <div class="carousel-item">
+                <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&h=800&fit=crop" alt="Montañas">
+            </div>
+            
+            <div class="carousel-item">
+                <img src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=600&h=800&fit=crop" alt="Naturaleza">
+            </div>
+            
+            <div class="carousel-item">
+                <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600&h=800&fit=crop" alt="Playa">
+            </div>
+            
+            <div class="carousel-item">
+                <img src="https://images.unsplash.com/photo-1511593358241-7eea1f3c84e5?w=600&h=800&fit=crop" alt="Bosque">
+            </div>
+            
+            <div class="carousel-item">
+                <img src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=600&h=800&fit=crop" alt="Lago">
+            </div>
+
+            <!-- 5 COPIAS (para efecto infinito) -->
+            <div class="carousel-item">
+                <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&h=800&fit=crop" alt="Montañas">
+            </div>
+            
+            <div class="carousel-item">
+                <img src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=600&h=800&fit=crop" alt="Naturaleza">
+            </div>
+            
+            <div class="carousel-item">
+                <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600&h=800&fit=crop" alt="Playa">
+            </div>
+            
+            <div class="carousel-item">
+                <img src="https://images.unsplash.com/photo-1511593358241-7eea1f3c84e5?w=600&h=800&fit=crop" alt="Bosque">
+            </div>
+            
+            <div class="carousel-item">
+                <img src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=600&h=800&fit=crop" alt="Lago">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // VARIABLES GLOBALES
+        const carrusel = document.getElementById('carull');
+        const pista    = document.querySelector('.carousel-track');
+        const items    = document.querySelectorAll('.carousel-item');
+
+        const totalImagenes = 5;
+        const velocidad     = 0.8;
+
+        let anchoImagen    = 300;
+        let direccion      = -1;
+        let posicionActual = 0;
+        let animacionActiva = false;
+        let frameAnimation;
+
+        let estaDeslizando        = false;
+        let posicionInicialMouse  = 0;
+        let posicionInicialCarrusel = 0;
+
+        // OBTENER ANCHO REAL DE LA IMAGEN
+        function obtenerAnchoReal() {
+            if (items.length > 0) {
+                const estilo = window.getComputedStyle(items[0]);
+                const ancho = items[0].offsetWidth;
+                const margenIzquierdo = parseFloat(estilo.marginLeft);
+                anchoImagen = ancho + margenIzquierdo;
+            }
+        }
+
+        // NORMALIZAR POSICIÓN (LOOP INFINITO)
+        function normalizarPosicion() {
+            const anchoTotal = anchoImagen * totalImagenes;
+            
+            if (posicionActual <= -anchoTotal) {
+                posicionActual += anchoTotal;
+            }
+            if (posicionActual > 0) {
+                posicionActual -= anchoTotal;
+            }
+        }
+
+        // ANIMAR FRAME A FRAME
+        function animar() {
+            if (!animacionActiva) return;
+
+            posicionActual += velocidad * direccion;
+            normalizarPosicion();
+            pista.style.transform = `translate3d(${posicionActual}px, 0, 0)`;
+            frameAnimation = requestAnimationFrame(animar);
+        }
+
+        // PAUSAR Y REANUDAR
+        function pausarAnimacion() {
+            animacionActiva = false;
+            if (frameAnimation) {
+                cancelAnimationFrame(frameAnimation);
+            }
+        }
+
+        function reanudarAnimacion() {
+            if (!animacionActiva) {
+                animacionActiva = true;
+                animar();
+            }
+        }
+
+        // EVENTOS MOUSE — HOVER PAUSA
+        carrusel.addEventListener('mouseenter', pausarAnimacion);
+        carrusel.addEventListener('mouseleave', function () {
+            if (!estaDeslizando) reanudarAnimacion();
+        });
+
+        // DESLIZAMIENTO MANUAL — INICIAR
+        function iniciarDeslizamiento(e) {
+            estaDeslizando = true;
+            pausarAnimacion();
+
+            posicionInicialMouse = (e.type === 'touchstart')
+                                    ? e.touches[0].clientX
+                                    : e.clientX;
+            posicionInicialCarrusel = posicionActual;
+        }
+
+        // DESLIZAMIENTO MANUAL — MOVER
+        function deslizar(e) {
+            if (!estaDeslizando) return;
+            e.preventDefault();
+
+            const xActual = (e.type === 'touchmove')
+                            ? e.touches[0].clientX
+                            : e.clientX;
+            const diferencia = xActual - posicionInicialMouse;
+
+            posicionActual = posicionInicialCarrusel + diferencia;
+            pista.style.transform = `translate3d(${posicionActual}px, 0, 0)`;
+        }
+
+        // DESLIZAMIENTO MANUAL — SOLTAR
+        function finalizarDeslizamiento() {
+            if (!estaDeslizando) return;
+            estaDeslizando = false;
+
+            const desplazamiento = posicionActual - posicionInicialCarrusel;
+
+            if (Math.abs(desplazamiento) > 30) {
+                direccion = desplazamiento > 0 ? 1 : -1;
+            }
+
+            normalizarPosicion();
+            pista.style.transform = `translate3d(${posicionActual}px, 0, 0)`;
+            reanudarAnimacion();
+        }
+
+        // CONECTAR EVENTOS MOUSE
+        carrusel.addEventListener('mousedown', iniciarDeslizamiento);
+        carrusel.addEventListener('mousemove', deslizar);
+        carrusel.addEventListener('mouseup', finalizarDeslizamiento);
+        carrusel.addEventListener('mouseleave', function (e) {
+            if (estaDeslizando) finalizarDeslizamiento();
+        });
+
+        // CONECTAR EVENTOS TOUCH (MÓVIL)
+        carrusel.addEventListener('touchstart', iniciarDeslizamiento, { passive: true });
+        carrusel.addEventListener('touchmove', deslizar, { passive: false });
+        carrusel.addEventListener('touchend', finalizarDeslizamiento);
+        carrusel.addEventListener('touchcancel', finalizarDeslizamiento);
+
+        carrusel.addEventListener('dragstart', e => e.preventDefault());
+
+        // MANEJAR RESIZE
+        let resizeTimeout;
+        window.addEventListener('resize', function() {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(function() {
+                obtenerAnchoReal();
+                normalizarPosicion();
+                pista.style.transform = `translate3d(${posicionActual}px, 0, 0)`;
+            }, 200);
+        });
+
+        // INICIALIZAR
+        window.addEventListener('load', function() {
+            obtenerAnchoReal();
+            posicionActual = -(anchoImagen * 2.5);
+            normalizarPosicion();
+            pista.style.transform = `translate3d(${posicionActual}px, 0, 0)`;
+            
+            setTimeout(() => {
+                reanudarAnimacion();
+            }, 100);
+        });
+    </script>
+</body>
+</html>
